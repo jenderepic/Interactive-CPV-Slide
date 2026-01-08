@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PB Post-Live Expectations</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 40px;
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 50px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        h1 {
+            font-size: 3.5em;
+            font-weight: 800;
+            background: linear-gradient(135deg, #0891b2, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 40px;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+        }
+
+        .bullet {
+            margin-bottom: 30px;
+            padding-left: 30px;
+            position: relative;
+            font-size: 1.1em;
+            line-height: 1.6;
+            color: #334155;
+        }
+
+        .bullet::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 8px;
+            width: 12px;
+            height: 12px;
+            background: linear-gradient(135deg, #0891b2, #06b6d4);
+            border-radius: 50%;
+        }
+
+        .bullet strong {
+            color: #0891b2;
+            font-weight: 700;
+        }
+
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 1.8em;
+            color: #0f172a;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .chart-subtitle {
+            display: inline-block;
+            background: linear-gradient(135deg, #f43f5e, #ec4899);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            font-style: italic;
+        }
+
+        .chart-container {
+            position: relative;
+            background: linear-gradient(135deg, #0f766e, #0891b2);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        canvas {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .legend-custom {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: white;
+            font-weight: 600;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 4px;
+            border-radius: 2px;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+                padding: 30px;
+            }
+            
+            h1 {
+                font-size: 2.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="left-panel">
+            <h1>CUMULATIVE<br>PAYMENT<br>VARIANCE</h1>
+            
+            <div class="bullet">
+                Typical post-live experience involves <strong>cash delays, not lost revenue</strong>.
+            </div>
+            
+            <div class="bullet">
+                Net revenue should not change in the months after go-live, but there will be a <strong>temporary increase in AR</strong> and a <strong>temporary delay in cash</strong>.
+            </div>
+            
+            <div class="bullet">
+                Need to understand <strong>current capacity</strong> to absorb this cash delay.
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="chart-header">
+                <div class="chart-title">PB Post-Live Expectations</div>
+                <div class="chart-subtitle">in weeks of payments</div>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="varianceChart"></canvas>
+                <div class="legend-custom">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #06b6d4;"></div>
+                        <span>Top Performer</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f59e0b;"></div>
+                        <span>Median</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ef4444;"></div>
+                        <span>Bottom Performer</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const weeks = Array.from({length: 52}, (_, i) => i + 1);
+        
+        // Actual data from user
+        const topPerformer = [
+            0.072540358, 0.063897409, -0.078133754, -0.245675787, -0.393821746, -0.755999982, -0.839999974, -1.019999981,
+            -0.939999998, -0.649999976, -0.384000003, -0.489090741, -0.213674515, -0.208530188, -0.257238626, -0.19906944,
+            0.086762056, 0.152202576, 0.137631863, 0.278135002, 0.394971669, 0.70541352, 0.706703544, 0.76161319,
+            0.859168291, 1.163563848, 1.287342906, 1.499752998, 1.798443794, 1.997971296, 2.073390722, 2.133799314,
+            2.412184, 2.12746501, 2.380031586, 2.431040287, 2.420973063, 2.578440189, 2.792668581, 2.923470974,
+            3.083664894, 3.236104012, 3.244578838, 3.504249811, 3.979400158, 4.168044567, 4.081376553, 4.208427429,
+            4.421682358, 5.160903931, 5.185989857, 5.575097084
+        ];
+        
+        const median = [
+            -0.086844996, -0.165871158, -0.360749692, -0.490561038, -0.741025388, -0.953806758, -1.016674399, -1.184999943,
+            -1.213999987, -1.24000001, -1.409999967, -1.629999995, -1.409999967, -1.24000001, -1.057999969, -0.850000024,
+            -0.810223401, -0.713414431, -0.611308157, -0.49378407, -0.403192103, -0.327510983, -0.170506984, 0.143525541,
+            0.163599908, 0.170588911, 0.312011123, 0.288058102, 0.515008092, 0.412471235, 0.687345564, 0.709480345,
+            0.88163954, 0.978791416, 0.977428854, 1.151843786, 1.275995255, 1.510734558, 1.675820231, 1.863054037,
+            1.861024976, 2.053230286, 2.082780123, 2.206073523, 2.276917219, 2.322547913, 2.385537863, 2.457415104,
+            2.6560359, 2.908850193, 2.892058849, 3.194996357
+        ];
+        
+        const bottomPerformer = [
+            -0.300598085, -0.495154172, -0.71714884, -0.708207965, -1.049781442, -1.387185693, -1.606422782, -1.624500036,
+            -1.648000002, -1.677653909, -1.725000024, -1.895099998, -1.988999963, -2.214799881, -2.410000086, -2.213999987,
+            -2.095000029, -1.945000052, -1.815000057, -1.642016768, -1.378455877, -1.472178459, -1.656358123, -1.529109836,
+            -1.364489436, -1.034036756, -1.002707839, -0.879060626, -0.73206389, -0.641832471, -0.339055777, -0.2652435,
+            -0.321437657, -0.388531864, 0.168788254, -0.022328589, -0.194328055, -0.14074488, -0.077326231, -0.014510058,
+            -0.218495861, -0.171674162, 0.022429526, -0.013985611, 0.0128581, -0.044136699, -0.002851194, 0.192667902,
+            0.312167287, 0.254281044, 0.416996717, 0.649999976
+        ];
+
+        const ctx = document.getElementById('varianceChart').getContext('2d');
+        
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: weeks,
+                datasets: [
+                    {
+                        label: 'Top Performer',
+                        data: topPerformer,
+                        borderColor: '#06b6d4',
+                        backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.3,
+                        pointRadius: 0,
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: 'Median',
+                        data: median,
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.3,
+                        pointRadius: 0,
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: 'Bottom Performer',
+                        data: bottomPerformer,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.3,
+                        pointRadius: 0,
+                        pointHoverRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                aspectRatio: 2,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        padding: 12,
+                        titleFont: {
+                            size: 14,
+                            weight: 'bold'
+                        },
+                        bodyFont: {
+                            size: 13
+                        },
+                        callbacks: {
+                            title: function(context) {
+                                return 'Week ' + context[0].label;
+                            },
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.parsed.y.toFixed(2) + ' weeks';
+                            }
+                        }
+                    },
+                    annotation: {
+                        annotations: {
+                            cashNeutralLine: {
+                                type: 'line',
+                                yMin: 0,
+                                yMax: 0,
+                                borderColor: '#1e293b',
+                                borderWidth: 3,
+                                borderDash: [10, 5],
+                                label: {
+                                    display: true,
+                                    content: 'Cash Neutral',
+                                    position: 'start',
+                                    backgroundColor: '#1e293b',
+                                    color: 'white',
+                                    font: {
+                                        size: 13,
+                                        weight: 'bold'
+                                    },
+                                    padding: 8,
+                                    xAdjust: 60,
+                                    yAdjust: -10
+                                }
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Weeks Post-Live',
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            },
+                            color: '#0f172a'
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)',
+                            drawOnChartArea: true,
+                            lineWidth: function(context) {
+                                return context.tick.value === 0 ? 0 : 1;
+                            }
+                        },
+                        ticks: {
+                            color: '#475569',
+                            font: {
+                                size: 11
+                            }
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Cumulative Payment Variance (weeks)',
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            },
+                            color: '#0f172a'
+                        },
+                        grid: {
+                            color: function(context) {
+                                if (context.tick.value === 0) {
+                                    return 'rgba(0, 0, 0, 0)';
+                                }
+                                return 'rgba(0, 0, 0, 0.05)';
+                            },
+                            lineWidth: 1
+                        },
+                        ticks: {
+                            color: '#475569',
+                            font: {
+                                size: 11
+                            }
+                        }
+                    }
+                },
+                interaction: {
+                    mode: 'nearest',
+                    axis: 'x',
+                    intersect: false
+                }
+            }
+        });
+    </script>
+</body>
+</html>
